@@ -1,0 +1,253 @@
+<!DOCTYPE html>
+<html lang="zh-CN">
+<head>
+    <meta charset="UTF-8">
+    <meta name="viewport" content="width=device-width, initial-scale=1.0, maximum-scale=1.0, user-scalable=no">
+    <meta name="mobile-web-app-capable" content="yes">
+    <meta name="apple-mobile-web-app-capable" content="yes">
+    <meta name="apple-mobile-web-app-status-bar-style" content="black-translucent">
+    <meta name="apple-mobile-web-app-title" content="俄罗斯方块">
+    <meta name="description" content="增强版俄罗斯方块游戏，支持多种模式和手机操作">
+    <meta name="theme-color" content="#4CAF50">
+    <title>增强版俄罗斯方块</title>
+    <link rel="stylesheet" href="style.css">
+    <link rel="manifest" href="manifest.json">
+    <link rel="icon" type="image/svg+xml" href="data:image/svg+xml,%3Csvg xmlns='http://www.w3.org/2000/svg' viewBox='0 0 100 100'%3E%3Crect x='10' y='10' width='30' height='30' fill='%23FF5252'/%3E%3Crect x='40' y='10' width='30' height='30' fill='%232196F3'/%3E%3Crect x='10' y='40' width='30' height='30' fill='%23FFC107'/%3E%3Crect x='40' y='40' width='30' height='30' fill='%234CAF50'/%3E%3C/svg%3E">
+    <link rel="apple-touch-icon" href="data:image/svg+xml,%3Csvg xmlns='http://www.w3.org/2000/svg' viewBox='0 0 100 100'%3E%3Crect x='10' y='10' width='30' height='30' fill='%23FF5252'/%3E%3Crect x='40' y='10' width='30' height='30' fill='%232196F3'/%3E%3Crect x='10' y='40' width='30' height='30' fill='%23FFC107'/%3E%3Crect x='40' y='40' width='30' height='30' fill='%234CAF50'/%3E%3C/svg%3E">
+</head>
+<body>
+    <div class="container">
+        <h1>增强版俄罗斯方块</h1>
+        
+        <!-- 游戏选择菜单 -->
+        <div id="menu" class="menu">
+            <div class="game-modes">
+                <button id="classic-mode" class="mode-btn">经典模式</button>
+                <button id="timed-mode" class="mode-btn">限时模式</button>
+                <button id="zen-mode" class="mode-btn">禅模式</button>
+                <button id="puzzle-mode" class="mode-btn">解谜模式</button>
+            </div>
+            <div class="settings">
+                <label for="difficulty">难度:</label>
+                <select id="difficulty">
+                    <option value="easy">简单</option>
+                    <option value="normal" selected>普通</option>
+                    <option value="hard">困难</option>
+                </select>
+                <label for="theme">主题:</label>
+                <select id="theme">
+                    <option value="classic" selected>经典</option>
+                    <option value="dark">暗黑</option>
+                    <option value="pastel">柔和</option>
+                </select>
+                <label for="block-size">方块大小:</label>
+                <select id="block-size">
+                    <option value="15">极小</option>
+                    <option value="20">小</option>
+                    <option value="25">中</option>
+                    <option value="30" selected>标准</option>
+                    <option value="35">大</option>
+                    <option value="40">超大</option>
+                </select>
+            </div>
+        </div>
+        
+        <!-- 游戏界面 -->
+        <div id="game-container" class="game-container hidden">
+            <div class="game-info">
+            <div class="next-piece">
+                <h3>下一个</h3>
+                <canvas id="next-canvas" width="120" height="120"></canvas>
+            </div>
+            <div class="score-section">
+                <div class="score-item">
+                    <h3>得分</h3>
+                    <p id="score">0</p>
+                </div>
+                <div class="score-item">
+                    <h3>等级</h3>
+                    <p id="level">1</p>
+                </div>
+                <div class="score-item">
+                    <h3>行数</h3>
+                    <p id="lines">0</p>
+                </div>
+                <div id="timer-display" class="score-item hidden">
+                    <h3>时间</h3>
+                    <p id="timer">60</p>
+                </div>
+            </div>
+            <div class="audio-controls">
+                <button id="mute-btn" class="audio-btn">
+                    <span id="mute-icon">🔊</span>
+                </button>
+                <input type="range" id="volume-slider" min="0" max="1" step="0.1" value="0.5" class="volume-slider">
+            </div>
+            </div>
+            
+            <div class="game-area">
+                <canvas id="game-canvas"></canvas>
+                <div class="game-controls">
+                    <button id="pause-btn" class="control-btn">暂停</button>
+                    <button id="restart-btn" class="control-btn">重新开始</button>
+                    <button id="menu-btn" class="control-btn">返回菜单</button>
+                </div>
+                <!-- 手机触摸控制 -->
+                <div class="touch-controls">
+                    <div class="touch-area left" data-action="move-left"></div>
+                    <div class="touch-area right" data-action="move-right"></div>
+                    <div class="touch-area down" data-action="move-down"></div>
+                    <div class="touch-area rotate" data-action="rotate"></div>
+                    <div class="touch-area hard-drop" data-action="hard-drop"></div>
+                </div>
+            </div>
+            
+            <div class="powerups">
+                <h3>道具</h3>
+                <div id="powerup-list" class="powerup-list">
+                    <!-- 道具会在这里动态显示 -->
+                </div>
+            </div>
+        </div>
+        
+        <!-- 游戏引导界面 -->
+        <div id="tutorial-modal" class="modal">
+            <div class="modal-content">
+                <div class="modal-header">
+                    <h2>游戏引导</h2>
+                    <button id="close-tutorial" class="close-btn">×</button>
+                </div>
+                <div class="modal-body">
+                    <div class="tutorial-steps">
+                        <div class="step active">
+                            <h3>欢迎来到增强版俄罗斯方块！</h3>
+                            <p>这是一个功能丰富的俄罗斯方块游戏，支持多种模式和手机操作。</p>
+                            <p>在开始游戏前，请先了解游戏的基本控制方式。</p>
+                        </div>
+                        <div class="step hidden">
+                            <h3>电脑控制</h3>
+                            <ul>
+                                <li><strong>← →</strong> 左右移动方块</li>
+                                <li><strong>↓</strong> 加速下落</li>
+                                <li><strong>↑</strong> 旋转方块</li>
+                                <li><strong>空格</strong> 硬下落（直接落到底部）</li>
+                                <li><strong>P</strong> 暂停/继续游戏</li>
+                            </ul>
+                        </div>
+                        <div class="step hidden">
+                            <h3>手机控制</h3>
+                            <p>游戏提供了虚拟按钮，您可以通过触摸屏幕来控制方块：</p>
+                            <ul>
+                                <li><strong>← →</strong> 按钮：左右移动方块</li>
+                                <li><strong>↓</strong> 按钮：加速下落</li>
+                                <li><strong>⟳</strong> 按钮：旋转方块</li>
+                                <li><strong>↧</strong> 按钮：硬下落</li>
+                            </ul>
+                            <p>按钮位于屏幕底部，尝试点击它们来操作方块！</p>
+                        </div>
+                        <div class="step hidden">
+                            <h3>游戏模式</h3>
+                            <ul>
+                                <li><strong>经典模式</strong>：传统的俄罗斯方块玩法</li>
+                                <li><strong>限时模式</strong>：在限定时间内获得高分</li>
+                                <li><strong>禅模式</strong>：没有时间限制，适合放松</li>
+                                <li><strong>解谜模式</strong>：特殊的解谜关卡</li>
+                            </ul>
+                        </div>
+                        <div class="step hidden">
+                            <h3>保存到主屏幕</h3>
+                            <p>您可以将此游戏保存到手机主屏幕，像原生应用一样使用：</p>
+                            <ul>
+                                <li><strong>iOS设备</strong>：点击Safari底部的分享按钮，选择"添加到主屏幕"</li>
+                                <li><strong>Android设备</strong>：点击浏览器菜单，选择"添加到主屏幕"</li>
+                            </ul>
+                        </div>
+                    </div>
+                    <div class="tutorial-nav">
+                        <button id="prev-step" class="control-btn" disabled>上一步</button>
+                        <button id="next-step" class="control-btn">下一步</button>
+                        <button id="finish-tutorial" class="control-btn hidden">开始游戏</button>
+                    </div>
+                </div>
+            </div>
+        </div>
+        
+        <!-- 游戏结束界面 -->
+        <div id="game-over" class="game-over hidden">
+            <h2>游戏结束</h2>
+            <div id="high-score-notification" class="high-score-notification hidden">
+                <h3>🎉 新的高分!</h3>
+            </div>
+            <p>最终得分: <span id="final-score">0</span></p>
+            <p>清除行数: <span id="final-lines">0</span></p>
+            <p>达到等级: <span id="final-level">0</span></p>
+            <button id="play-again" class="control-btn">再玩一次</button>
+            <button id="view-leaderboard" class="control-btn">查看排行榜</button>
+            <button id="back-to-menu" class="control-btn">返回菜单</button>
+        </div>
+        
+        <!-- 排行榜模态框 -->
+        <div id="leaderboard-modal" class="modal hidden">
+            <div class="modal-content">
+                <div class="modal-header">
+                    <h2>🏆 多人排行榜</h2>
+                    <button id="close-leaderboard" class="close-btn">×</button>
+                </div>
+                <div class="modal-body">
+                    <!-- 排行榜筛选工具栏 -->
+                    <div id="leaderboard-filter-toolbar">
+                        <!-- 筛选工具栏内容将通过JavaScript动态创建 -->
+                    </div>
+                    
+                    <!-- 加载状态指示器 -->
+                    <div id="leaderboard-loading">
+                        <div>加载中...</div>
+                        <div style="margin-top: 10px;">🏆</div>
+                    </div>
+                    
+                    <!-- 排行榜内容 -->
+                    <div id="leaderboard-content">
+                        <!-- 排行榜内容将通过JavaScript动态加载 -->
+                    </div>
+                </div>
+                <div class="modal-footer">
+                    <button id="clear-leaderboard" class="control-btn danger">清除记录</button>
+                </div>
+            </div>
+        </div>
+    </div>
+    
+    <script src="game.js"></script>
+    <script src="tetromino.js"></script>
+    <script src="modes.js"></script>
+    <script src="powerups.js"></script>
+    <script src="themes.js"></script>
+    <script src="leaderboard.js"></script>
+    <script src="audio.js"></script>
+    <script src="main.js"></script>
+    <script>
+        // 暂时禁用Service Worker以解决资源加载问题
+        /*if ('serviceWorker' in navigator) {
+            window.addEventListener('load', () => {
+                navigator.serviceWorker.register('service-worker.js')
+                    .then((registration) => {
+                        console.log('Service Worker 注册成功:', registration.scope);
+                    })
+                    .catch((error) => {
+                        console.log('Service Worker 注册失败:', error);
+                    });
+            });
+        }*/
+        
+        // 防止iOS设备上的双击缩放
+        let lastTouchEnd = 0;
+        document.addEventListener('touchend', (event) => {
+            const now = (new Date()).getTime();
+            if (now - lastTouchEnd <= 300) {
+                event.preventDefault();
+            }
+            lastTouchEnd = now;
+        }, false);
+    </script>
+</body>
+</html>
